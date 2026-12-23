@@ -132,16 +132,16 @@ with tabs[0]:
         return fig
 
     a, b = st.columns(2)
-    a.plotly_chart(rate_chart("Contract", "Churn rate by contract"), use_container_width=True)
+    a.plotly_chart(rate_chart("Contract", "Churn rate by contract"), width="stretch")
     b.plotly_chart(
         rate_chart("tenure_group", "Churn rate by customer age", ["0-6m", "7-12m", "1-2y", "2-4y", "4y+"]),
-        use_container_width=True,
+        width="stretch",
     )
     a, b = st.columns(2)
-    a.plotly_chart(rate_chart("PaymentMethod", "Churn rate by payment method"), use_container_width=True)
-    b.plotly_chart(rate_chart("InternetService", "Churn rate by internet service"), use_container_width=True)
+    a.plotly_chart(rate_chart("PaymentMethod", "Churn rate by payment method"), width="stretch")
+    b.plotly_chart(rate_chart("InternetService", "Churn rate by internet service"), width="stretch")
     a, b = st.columns(2)
-    a.plotly_chart(rate_chart("num_services", "Churn rate by number of add-on services"), use_container_width=True)
+    a.plotly_chart(rate_chart("num_services", "Churn rate by number of add-on services"), width="stretch")
     fig = px.histogram(
         df.assign(Status=df["Churn"].map({1: "Churned", 0: "Stayed"})),
         x="MonthlyCharges",
@@ -152,7 +152,7 @@ with tabs[0]:
         color_discrete_map={"Churned": RED, "Stayed": BLUE},
     )
     fig.update_layout(title="Monthly charges: churned vs stayed", height=330, margin=dict(t=50, b=10))
-    b.plotly_chart(fig, use_container_width=True)
+    b.plotly_chart(fig, width="stretch")
 
 # --------------------------------------------------------- model performance
 with tabs[1]:
@@ -170,7 +170,7 @@ with tabs[1]:
     )
     st.dataframe(
         show.style.format(precision=3).highlight_max(subset=["ROC-AUC", "PR-AUC", "F1"], color="#dbeafe"),
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
     long = cv.melt(
@@ -179,9 +179,7 @@ with tabs[1]:
         var_name="metric",
         value_name="score",
     )
-    st.plotly_chart(
-        px.bar(long, x="metric", y="score", color="model", barmode="group", height=330), use_container_width=True
-    )
+    st.plotly_chart(px.bar(long, x="metric", y="score", color="model", barmode="group", height=330), width="stretch")
     st.caption(
         "The model with the best PR-AUC is tuned and kept. PR-AUC focuses on the churners (27% of customers), "
         "so it is more informative than accuracy here."
@@ -222,7 +220,7 @@ with tabs[1]:
         template="plotly_white",
         showlegend=False,
     )
-    a.plotly_chart(fig, use_container_width=True)
+    a.plotly_chart(fig, width="stretch")
     pr = m.test_curves["pr"]
     fig = go.Figure(
         [
@@ -238,7 +236,7 @@ with tabs[1]:
         template="plotly_white",
         showlegend=False,
     )
-    b.plotly_chart(fig, use_container_width=True)
+    b.plotly_chart(fig, width="stretch")
     cm = np.array([[met["tn"], met["fp"]], [met["fn"], met["tp"]]])
     fig = px.imshow(
         cm,
@@ -248,7 +246,7 @@ with tabs[1]:
         y=["Actually stayed", "Actually churned"],
     )
     fig.update_layout(title=f"Confusion matrix at {t:.2f}", height=360, coloraxis_showscale=False)
-    cc.plotly_chart(fig, use_container_width=True)
+    cc.plotly_chart(fig, width="stretch")
 
     st.subheader("What is the right threshold for the business?")
     st.caption(
@@ -265,7 +263,7 @@ with tabs[1]:
     fig = px.line(x=ts, y=profit, labels={"x": "Threshold", "y": "Expected profit on test set ($)"})
     fig.add_vline(x=best_t, line_dash="dash", line_color=GREEN, annotation_text=f"best {best_t:.2f}")
     fig.update_layout(height=320)
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     st.info(
         f"With these assumptions, contacting customers above **{best_t:.2f}** gives the highest expected profit: "
         f"**${best_profit:,.0f}** on these {len(tf):,} test customers "
@@ -287,7 +285,7 @@ with tabs[2]:
             labels={"importance": "Drop in PR-AUC when shuffled", "label": ""},
             height=460,
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         st.caption("How much the model's PR-AUC falls when one column is randomly shuffled on the test set.")
     with b:
         st.subheader("Average contribution per customer")
@@ -306,7 +304,7 @@ with tabs[2]:
                 labels={"mean_abs": "Mean |contribution|", "feature": ""},
                 color_discrete_sequence=[ORANGE],
             )
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
             st.caption("SHAP values (or exact linear contributions) averaged over the test customers.")
     st.subheader("What the data says")
     rates = df.groupby("Contract")["Churn"].mean()
@@ -388,7 +386,7 @@ with tabs[3]:
             )
         )
         fig.update_layout(height=280, margin=dict(t=60, b=0))
-        a.plotly_chart(fig, use_container_width=True)
+        a.plotly_chart(fig, width="stretch")
         with b:
             st.markdown(
                 f"<span class='band' style='background:{BAND_COLORS[r['risk_band']]}'>{r['risk_band']} risk</span>",
@@ -432,11 +430,11 @@ with tabs[4]:
         px.pie(
             pie, names="band", values="customers", hole=0.55, color="band", color_discrete_map=BAND_COLORS
         ).update_layout(height=300, margin=dict(t=10, b=10)),
-        use_container_width=True,
+        width="stretch",
     )
     fig = px.histogram(scored, x="churn_probability", color="risk_band", nbins=40, color_discrete_map=BAND_COLORS)
     fig.add_vline(x=m.threshold, line_dash="dash")
-    b.plotly_chart(fig.update_layout(height=300, margin=dict(t=10, b=10)), use_container_width=True)
+    b.plotly_chart(fig.update_layout(height=300, margin=dict(t=10, b=10)), width="stretch")
     bands = st.multiselect("Show risk bands", ["High", "Medium", "Low"], default=["High", "Medium"])
     cols = [
         c
@@ -456,7 +454,7 @@ with tabs[4]:
     view = scored[scored["risk_band"].isin(bands)].sort_values("churn_probability", ascending=False)[cols]
     st.dataframe(
         view,
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
         column_config={
             "churn_probability": st.column_config.ProgressColumn(
