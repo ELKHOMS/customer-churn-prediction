@@ -28,7 +28,7 @@ px.defaults.color_discrete_sequence = [BLUE, ORANGE, GREEN, "#a855f7", RED]
 st.set_page_config(page_title="Customer Churn Prediction", page_icon="📉", layout="wide")
 st.markdown(
     """<style>
-.block-container{padding-top:1.5rem}
+.block-container{padding-top:4.5rem}  /* leave room for Streamlit's header bar */
 .kpi{background:linear-gradient(135deg,#eff6ff,#f8fafc);border:1px solid #dbeafe;border-radius:14px;padding:14px 18px}
 .kpi .v{font-size:1.5rem;font-weight:700;color:#1d4ed8;line-height:1.2}.kpi .l{font-size:.85rem;color:#475569}
 .band{display:inline-block;padding:4px 14px;border-radius:999px;color:white;font-weight:600}
@@ -91,6 +91,14 @@ with st.sidebar:
         st.rerun()
     st.divider()
     st.caption("Data: IBM Telco Customer Churn sample, 7,043 customers (public dataset).")
+
+st.title("Customer Churn Prediction")
+st.markdown(
+    "A telecom company loses customers every month. This app finds **which customers are likely to leave**, "
+    "**why** (the factors behind each prediction), and **what to do** to keep them, with the revenue at stake. "
+    "Use the tabs: explore what drives churn, check how accurate the model is, look inside its decisions, "
+    "score one customer, or upload a list of customers to score."
+)
 
 tabs = st.tabs(
     ["📊 Churn drivers", "🏆 Model performance", "🔍 Explainability", "👤 Predict a customer", "📁 Score a file"]
@@ -428,13 +436,23 @@ with tabs[4]:
     pie.columns = ["band", "customers"]
     a.plotly_chart(
         px.pie(
-            pie, names="band", values="customers", hole=0.55, color="band", color_discrete_map=BAND_COLORS
-        ).update_layout(height=300, margin=dict(t=10, b=10)),
+            pie, names="band", values="customers", hole=0.55, color="band", color_discrete_map=BAND_COLORS,
+            title="Customers by risk band",
+        )
+        .update_traces(textinfo="label+percent", textposition="inside", sort=False)
+        .update_layout(height=320, margin=dict(t=50, b=10), showlegend=False),
         width="stretch",
     )
-    fig = px.histogram(scored, x="churn_probability", color="risk_band", nbins=40, color_discrete_map=BAND_COLORS)
-    fig.add_vline(x=m.threshold, line_dash="dash")
-    b.plotly_chart(fig.update_layout(height=300, margin=dict(t=10, b=10)), width="stretch")
+    fig = px.histogram(
+        scored, x="churn_probability", color="risk_band", nbins=40, color_discrete_map=BAND_COLORS,
+        category_orders={"risk_band": ["High", "Medium", "Low"]},
+        labels={"churn_probability": "Predicted churn probability", "risk_band": "Risk"},
+        title="How likely each customer is to leave",
+    )
+    fig.add_vline(x=m.threshold, line_dash="dash", annotation_text="decision threshold", annotation_position="top")
+    fig.update_layout(height=320, margin=dict(t=50, b=10), yaxis_title="Customers", xaxis_tickformat=".0%",
+                      legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, title_text=""))
+    b.plotly_chart(fig, width="stretch")
     bands = st.multiselect("Show risk bands", ["High", "Medium", "Low"], default=["High", "Medium"])
     cols = [
         c
