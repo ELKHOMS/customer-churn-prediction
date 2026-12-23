@@ -7,6 +7,8 @@ Built on the public **IBM Telco Customer Churn** dataset (7,043 real-format cust
 ![tests](https://github.com/ELKHOMS/customer-churn-prediction/actions/workflows/tests.yml/badge.svg)
 ![python](https://img.shields.io/badge/python-3.10%2B-blue) ![license](https://img.shields.io/badge/license-MIT-green)
 
+**Live demo:** https://elkhoms-churn-prediction.streamlit.app (the model trains on first start, so the first visit after a restart takes about a minute)
+
 ## Results
 
 Held-out test set: 1,409 customers (20%, stratified), churn rate 26.5%.
@@ -118,7 +120,7 @@ customer-churn-prediction/
 
 ## Installation and usage
 
-Requires Python 3.10+.
+Requires Python 3.10+. Training uses at most 4 CPU workers and respects container CPU limits; set `CHURN_N_JOBS` to override.
 
 ```bash
 git clone https://github.com/ELKHOMS/customer-churn-prediction.git
