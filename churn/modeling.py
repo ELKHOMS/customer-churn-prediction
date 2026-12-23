@@ -17,6 +17,7 @@ Workflow (see ``train_and_select``):
 from __future__ import annotations
 
 import json
+import os
 import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
@@ -47,6 +48,7 @@ from sklearn.model_selection import (
     train_test_split,
 )
 from sklearn.pipeline import Pipeline
+from threadpoolctl import threadpool_limits
 
 from .features import ChurnFeatures, make_preprocessor
 
@@ -75,6 +77,25 @@ def logistic(c: float = 1.0) -> LogisticRegression:
     return LogisticRegression(max_iter=2000, class_weight="balanced", **strength)
 
 
+def n_jobs() -> int:
+    """Worker count that respects container CPU limits.
+
+    ``n_jobs=-1`` uses the host's CPU count, which inside a container with a CPU quota
+    (Streamlit Community Cloud, Docker) starts far more threads than the CPUs actually
+    available and makes training crawl. Override with ``CHURN_N_JOBS``.
+    """
+    if os.environ.get("CHURN_N_JOBS"):
+        return max(1, int(os.environ["CHURN_N_JOBS"]))
+    cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 1)
+    try:  # cgroup v2 quota, e.g. "100000 100000" = 1 CPU
+        quota, period = Path("/sys/fs/cgroup/cpu.max").read_text().split()[:2]
+        if quota != "max":
+            cpus = min(cpus, max(1, int(int(quota) // int(period))))
+    except (OSError, ValueError):
+        pass
+    return max(1, min(cpus, 4))
+
+
 def candidate_models(y_train: pd.Series | None = None) -> dict[str, object]:
     pos_weight = float((y_train == 0).sum() / max((y_train == 1).sum(), 1)) if y_train is not None else 2.8
     models = {
@@ -83,7 +104,7 @@ def candidate_models(y_train: pd.Series | None = None) -> dict[str, object]:
             n_estimators=400,
             min_samples_leaf=5,
             class_weight="balanced_subsample",
-            n_jobs=-1,
+            n_jobs=n_jobs(),
             random_state=RANDOM_STATE,
         ),
         "Gradient Boosting": HistGradientBoostingClassifier(
@@ -100,7 +121,7 @@ def candidate_models(y_train: pd.Series | None = None) -> dict[str, object]:
             scale_pos_weight=pos_weight,
             eval_metric="logloss",
             random_state=RANDOM_STATE,
-            n_jobs=-1,
+            n_jobs=n_jobs(),
         )
     return models
 
@@ -227,6 +248,14 @@ def compare_models(X, y, models: dict | None = None, cv_splits: int = 5) -> pd.D
 
 def train_and_select(
     df: pd.DataFrame, target: str = "Churn", tune_iter: int = 20, cv_splits: int = 5, models: dict | None = None
+) -> TrainingResult:
+    # OpenMP/BLAS pools (Gradient Boosting, XGBoost, numpy) also default to the host's CPU count.
+    with threadpool_limits(limits=n_jobs()):
+        return _train_and_select(df, target, tune_iter, cv_splits, models)
+
+
+def _train_and_select(
+    df: pd.DataFrame, target: str, tune_iter: int, cv_splits: int, models: dict | None
 ) -> TrainingResult:
     from .data import split_xy
 
