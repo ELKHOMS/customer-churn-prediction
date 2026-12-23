@@ -1,0 +1,5 @@
+-r requirements.txt
+pytest>=8.0
+ruff>=0.5
+# only for scripts/make_report.py images
+kaleido==0.2.1
